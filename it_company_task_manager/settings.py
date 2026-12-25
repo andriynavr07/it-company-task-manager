@@ -60,7 +60,7 @@ ROOT_URLCONF = "it_company_task_manager.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -137,3 +137,7 @@ MAILERS = {
 AUTH_USER_MODEL = "task_manager.Worker"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+
+LOGIN_REDIRECT_URL = "task_manager:index"
+LOGOUT_REDIRECT_URL = "login"

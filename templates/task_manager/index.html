@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h1>Dashboard</h1>
+  <ul>
+    <li>Workers: {{ num_workers }}</li>
+    <li>Active tasks: {{ num_active }}</li>
+    <li>Completed tasks: {{ num_completed }}</li>
+    <li>Overdue tasks: {{ num_overdue }}</li>
+  </ul>
+
+  <h2>My tasks</h2>
+  {% for task in my_tasks %}
+    <p>{{ task.name }} – {{ task.get_priority_display }}, {{ task.deadline }}</p>
+  {% empty %}
+    <p>You have no active tasks.</p>
+  {% endfor %}
+{% endblock %}
