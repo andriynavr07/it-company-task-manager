@@ -10,8 +10,9 @@ track deadlines and priorities.
 - Assign workers to a task, or add and remove yourself with one click
 - Manage workers, positions and task types
 - Search on every list, task filters by status, priority and type, pagination
-- Access rules: only staff can create and delete workers,
-  other users can update only their own profile
+- Access rules: only staff can delete tasks and manage workers, positions
+  and task types; assignees can update and complete their tasks,
+  every user can update their own profile
 
 ## Technologies
 
@@ -48,6 +49,8 @@ Create a `.env` file next to `manage.py`, using `.env.sample` as an example:
 
 ```
 SECRET_KEY=your-secret-key
+DEBUG=True
+ALLOWED_HOSTS=127.0.0.1,localhost
 ```
 
 You can generate a key with this command:
