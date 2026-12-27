@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from task_manager.forms import TaskForm
-from task_manager.models import Task, TaskType
+from task_manager.models import Position, Task, TaskType
 
 INDEX_URL = reverse("task_manager:index")
 
@@ -81,3 +81,42 @@ class TaskTests(TestCase):
         self.assertIn(self.user, self.task.assignees.all())
         self.client.post(url)
         self.assertNotIn(self.user, self.task.assignees.all())
+
+
+class PositionAndTaskTypeTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="test")
+        self.client.force_login(self.user)
+        self.task_type = TaskType.objects.create(name="Bug")
+
+    def test_lists_require_login(self):
+        self.client.logout()
+        for name in ("position-list", "task-type-list"):
+            response = self.client.get(reverse(f"task_manager:{name}"))
+            self.assertEqual(response.status_code, 302)
+
+    def test_create_position(self):
+        self.client.post(
+            reverse("task_manager:position-create"), {"name": "Developer"}
+        )
+        self.assertTrue(Position.objects.filter(name="Developer").exists())
+
+    def test_delete_unused_task_type(self):
+        self.client.post(
+            reverse("task_manager:task-type-delete", args=[self.task_type.pk])
+        )
+        self.assertFalse(TaskType.objects.exists())
+
+    def test_used_task_type_is_not_deleted(self):
+        Task.objects.create(
+            name="Fix login",
+            description="Test",
+            deadline=timezone.localdate(),
+            task_type=self.task_type,
+        )
+        response = self.client.post(
+            reverse("task_manager:task-type-delete", args=[self.task_type.pk]),
+            follow=True,
+        )
+        self.assertTrue(TaskType.objects.exists())
+        self.assertContains(response, "used by tasks")

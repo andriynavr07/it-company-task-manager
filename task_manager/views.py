@@ -5,9 +5,11 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import generic
 from django.views.decorators.http import require_POST
+from django.contrib import messages
+from django.db.models import ProtectedError
 
 from task_manager.forms import TaskForm
-from task_manager.models import Task, Worker
+from task_manager.models import Position, Task, TaskType, Worker
 
 
 @login_required
@@ -73,3 +75,64 @@ def toggle_task_assign(request, pk):
     else:
         task.assignees.add(request.user)
     return redirect("task_manager:task-detail", pk=pk)
+
+
+class PositionListView(LoginRequiredMixin, generic.ListView):
+    model = Position
+
+
+class PositionCreateView(LoginRequiredMixin, generic.CreateView):
+    model = Position
+    fields = ("name",)
+    template_name = "task_manager/simple_form.html"
+    extra_context = {"title": "Create position"}
+    success_url = reverse_lazy("task_manager:position-list")
+
+
+class PositionUpdateView(LoginRequiredMixin, generic.UpdateView):
+    model = Position
+    fields = ("name",)
+    template_name = "task_manager/simple_form.html"
+    extra_context = {"title": "Update position"}
+    success_url = reverse_lazy("task_manager:position-list")
+
+
+class PositionDeleteView(LoginRequiredMixin, generic.DeleteView):
+    model = Position
+    template_name = "task_manager/simple_confirm_delete.html"
+    success_url = reverse_lazy("task_manager:position-list")
+
+
+class TaskTypeListView(LoginRequiredMixin, generic.ListView):
+    model = TaskType
+
+
+class TaskTypeCreateView(LoginRequiredMixin, generic.CreateView):
+    model = TaskType
+    fields = ("name",)
+    template_name = "task_manager/simple_form.html"
+    extra_context = {"title": "Create task type"}
+    success_url = reverse_lazy("task_manager:task-type-list")
+
+
+class TaskTypeUpdateView(LoginRequiredMixin, generic.UpdateView):
+    model = TaskType
+    fields = ("name",)
+    template_name = "task_manager/simple_form.html"
+    extra_context = {"title": "Update task type"}
+    success_url = reverse_lazy("task_manager:task-type-list")
+
+
+class TaskTypeDeleteView(LoginRequiredMixin, generic.DeleteView):
+    model = TaskType
+    template_name = "task_manager/simple_confirm_delete.html"
+    success_url = reverse_lazy("task_manager:task-type-list")
+
+    def form_valid(self, form):
+        try:
+            return super().form_valid(form)
+        except ProtectedError:
+            messages.error(
+                self.request, "This type is used by tasks and can't be deleted"
+            )
+            return redirect(self.success_url)
