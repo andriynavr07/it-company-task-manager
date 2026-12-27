@@ -4,3 +4,7 @@ flake8==7.3.0
 flake8-quotes==3.4.0
 flake8-variables-names==0.0.6
 pep8-naming==0.15.1
+gunicorn==27.0.1
+psycopg[binary]==3.3.11
+dj-database-url==3.2.0
+whitenoise==6.12.0
