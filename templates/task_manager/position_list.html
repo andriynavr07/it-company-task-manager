@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Positions{% endblock %}
+
+{% block content %}
+  <h1>Positions</h1>
+  <a class="btn btn-primary mb-3" href="{% url 'task_manager:position-create' %}">Create position</a>
+
+  <ul>
+    {% for position in position_list %}
+      <li>
+        {{ position.name }}
+        <a href="{% url 'task_manager:position-update' position.pk %}">Update</a>
+        <a href="{% url 'task_manager:position-delete' position.pk %}">Delete</a>
+      </li>
+    {% empty %}
+      <li>There are no positions yet.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
