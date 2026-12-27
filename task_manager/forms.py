@@ -2,8 +2,9 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.contrib.auth.forms import UserCreationForm
 
-from task_manager.models import Task
+from task_manager.models import Task, Worker
 
 
 class TaskForm(forms.ModelForm):
@@ -34,3 +35,20 @@ class TaskForm(forms.ModelForm):
         if "deadline" in self.changed_data and deadline < timezone.localdate():
             raise ValidationError("Deadline cannot be in the past")
         return deadline
+
+
+class WorkerCreationForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = Worker
+        fields = UserCreationForm.Meta.fields + (
+            "first_name",
+            "last_name",
+            "email",
+            "position",
+        )
+
+
+class WorkerUpdateForm(forms.ModelForm):
+    class Meta:
+        model = Worker
+        fields = ("first_name", "last_name", "email", "position")

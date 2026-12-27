@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}{{ worker.username }}{% endblock %}
+
+{% block content %}
+  <h1>{{ worker.username }}</h1>
+  <ul>
+    <li>Full name: {{ worker.get_full_name }}</li>
+    <li>Email: {{ worker.email }}</li>
+    <li>Position: {{ worker.position|default:"no position" }}</li>
+  </ul>
+
+  {% if user.is_staff or user == worker %}
+    <a class="btn btn-secondary" href="{% url 'task_manager:worker-update' worker.pk %}">Update</a>
+  {% endif %}
+  {% if user.is_staff and user != worker %}
+    <a class="btn btn-danger" href="{% url 'task_manager:worker-delete' worker.pk %}">Delete</a>
+  {% endif %}
+
+  <h2 class="mt-4">Active tasks</h2>
+  <ul>
+    {% for task in active_tasks %}
+      <li><a href="{% url 'task_manager:task-detail' task.pk %}">{{ task.name }}</a>, {{ task.deadline }}</li>
+    {% empty %}
+      <li>No active tasks.</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Completed tasks</h2>
+  <ul>
+    {% for task in completed_tasks %}
+      <li><a href="{% url 'task_manager:task-detail' task.pk %}">{{ task.name }}</a></li>
+    {% empty %}
+      <li>No completed tasks.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

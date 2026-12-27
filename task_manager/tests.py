@@ -120,3 +120,72 @@ class PositionAndTaskTypeTests(TestCase):
         )
         self.assertTrue(TaskType.objects.exists())
         self.assertContains(response, "used by tasks")
+
+
+class WorkerTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="test", is_staff=True
+        )
+        self.client.force_login(self.user)
+        self.position = Position.objects.create(name="Developer")
+
+    def test_list_requires_login(self):
+        self.client.logout()
+        response = self.client.get(reverse("task_manager:worker-list"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_create_worker(self):
+        password = "Strong-pass-123"
+        self.client.post(
+            reverse("task_manager:worker-create"),
+            {
+                "username": "new_worker",
+                "password1": password,
+                "password2": password,
+                "first_name": "Ann",
+                "last_name": "Smith",
+                "email": "ann@example.com",
+                "position": self.position.pk,
+            },
+        )
+        worker = get_user_model().objects.get(username="new_worker")
+        self.assertEqual(worker.position, self.position)
+        self.assertTrue(worker.check_password(password))
+
+    def test_detail_separates_tasks(self):
+        task_type = TaskType.objects.create(name="Bug")
+        for name, is_completed in (("Active", False), ("Done", True)):
+            task = Task.objects.create(
+                name=name,
+                description="Test",
+                deadline=timezone.localdate(),
+                is_completed=is_completed,
+                task_type=task_type,
+            )
+            task.assignees.add(self.user)
+        response = self.client.get(
+            reverse("task_manager:worker-detail", args=[self.user.pk])
+        )
+        active = [task.name for task in response.context["active_tasks"]]
+        completed = [task.name for task in response.context["completed_tasks"]]
+        self.assertEqual(active, ["Active"])
+        self.assertEqual(completed, ["Done"])
+
+    def test_regular_worker_cannot_delete_others(self):
+        worker = get_user_model().objects.create_user(username="regular")
+        self.client.force_login(worker)
+        response = self.client.post(
+            reverse("task_manager:worker-delete", args=[self.user.pk])
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(get_user_model().objects.count(), 2)
+
+    def test_worker_can_update_only_own_page(self):
+        worker = get_user_model().objects.create_user(username="regular")
+        self.client.force_login(worker)
+        for user, status_code in ((worker, 200), (self.user, 403)):
+            response = self.client.get(
+                reverse("task_manager:worker-update", args=[user.pk])
+            )
+            self.assertEqual(response.status_code, status_code)

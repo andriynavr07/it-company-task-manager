@@ -4,6 +4,7 @@
     {% if user.is_authenticated %}
     <div class="me-auto">
       <a class="text-white me-3" href="{% url 'task_manager:task-list' %}">Tasks</a>
+      <a class="text-white me-3" href="{% url 'task_manager:worker-list' %}">Workers</a>
       <a class="text-white me-3" href="{% url 'task_manager:position-list' %}">Positions</a>
       <a class="text-white me-3" href="{% url 'task_manager:task-type-list' %}">Task types</a>
     </div>

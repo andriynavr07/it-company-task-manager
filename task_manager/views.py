@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -8,7 +8,11 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import ProtectedError
 
-from task_manager.forms import TaskForm
+from task_manager.forms import (
+    TaskForm,
+    WorkerCreationForm,
+    WorkerUpdateForm,
+)
 from task_manager.models import Position, Task, TaskType, Worker
 
 
@@ -136,3 +140,57 @@ class TaskTypeDeleteView(LoginRequiredMixin, generic.DeleteView):
                 self.request, "This type is used by tasks and can't be deleted"
             )
             return redirect(self.success_url)
+
+
+class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_staff
+
+
+class WorkerListView(LoginRequiredMixin, generic.ListView):
+    model = Worker
+    queryset = Worker.objects.select_related("position")
+
+
+class WorkerDetailView(LoginRequiredMixin, generic.DetailView):
+    model = Worker
+    queryset = Worker.objects.select_related("position")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        tasks = self.object.tasks.all()
+        context["active_tasks"] = tasks.filter(is_completed=False)
+        context["completed_tasks"] = tasks.filter(is_completed=True)
+        return context
+
+
+class WorkerCreateView(StaffRequiredMixin, generic.CreateView):
+    model = Worker
+    form_class = WorkerCreationForm
+    template_name = "task_manager/simple_form.html"
+    extra_context = {"title": "Create worker"}
+    success_url = reverse_lazy("task_manager:worker-list")
+
+
+class WorkerUpdateView(StaffRequiredMixin, generic.UpdateView):
+    model = Worker
+    form_class = WorkerUpdateForm
+    template_name = "task_manager/simple_form.html"
+    extra_context = {"title": "Update worker"}
+
+    def test_func(self):
+        is_own_page = self.request.user.pk == self.kwargs["pk"]
+        return super().test_func() or is_own_page
+
+    def get_success_url(self):
+        return reverse("task_manager:worker-detail", args=[self.object.pk])
+
+
+class WorkerDeleteView(StaffRequiredMixin, generic.DeleteView):
+    model = Worker
+    template_name = "task_manager/simple_confirm_delete.html"
+    success_url = reverse_lazy("task_manager:worker-list")
+
+    def test_func(self):
+        is_own_page = self.request.user.pk == self.kwargs["pk"]
+        return super().test_func() and not is_own_page
