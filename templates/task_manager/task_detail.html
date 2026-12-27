@@ -6,8 +6,12 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
     <h1>{{ task.name }}</h1>
     <div>
-      <a class="btn btn-outline-light" href="{% url 'task_manager:task-update' task.pk %}">Update</a>
-      <a class="btn btn-danger" href="{% url 'task_manager:task-delete' task.pk %}">Delete</a>
+      {% if can_change %}
+        <a class="btn btn-outline-light" href="{% url 'task_manager:task-update' task.pk %}">Update</a>
+      {% endif %}
+      {% if user.is_staff %}
+        <a class="btn btn-danger" href="{% url 'task_manager:task-delete' task.pk %}">Delete</a>
+      {% endif %}
     </div>
   </div>
 {% endblock %}
@@ -18,10 +22,12 @@
       <div class="panel">
         <h2>Description</h2>
         <p>{{ task.description|linebreaksbr }}</p>
-        <form method="post" action="{% url 'task_manager:task-toggle-status' task.pk %}">
-          {% csrf_token %}
-          <button class="btn btn-primary">{{ task.is_completed|yesno:"Reopen,Mark as completed" }}</button>
-        </form>
+        {% if can_change %}
+          <form method="post" action="{% url 'task_manager:task-toggle-status' task.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-primary">{{ task.is_completed|yesno:"Reopen,Mark as completed" }}</button>
+          </form>
+        {% endif %}
       </div>
     </div>
 
