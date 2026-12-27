@@ -6,6 +6,8 @@
   <h1>Positions</h1>
   <a class="btn btn-primary mb-3" href="{% url 'task_manager:position-create' %}">Create position</a>
 
+  {% include "includes/search_form.html" %}
+
   <ul>
     {% for position in position_list %}
       <li>
@@ -17,4 +19,6 @@
       <li>There are no positions yet.</li>
     {% endfor %}
   </ul>
+
+  {% include "includes/pagination.html" %}
 {% endblock %}

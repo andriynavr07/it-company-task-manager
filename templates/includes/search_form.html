@@ -1,0 +1,10 @@
+<form class="d-flex flex-wrap align-items-end gap-3 mb-3" method="get">
+  {% for field in search_form %}
+    <div>
+      {{ field.label_tag }}
+      {{ field }}
+    </div>
+  {% endfor %}
+  <button class="btn btn-primary btn-sm">Search</button>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ request.path }}">Reset</a>
+</form>

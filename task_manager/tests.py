@@ -189,3 +189,66 @@ class WorkerTests(TestCase):
                 reverse("task_manager:worker-update", args=[user.pk])
             )
             self.assertEqual(response.status_code, status_code)
+
+
+class SearchTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="test")
+        self.client.force_login(self.user)
+        self.bug = TaskType.objects.create(name="Bug")
+        self.feature = TaskType.objects.create(name="Feature")
+        self.create_task("Fix login", task_type=self.bug)
+        self.create_task("Fix logout", task_type=self.bug, is_completed=True)
+        self.create_task(
+            "Add search",
+            task_type=self.feature,
+            priority=Task.Priority.URGENT,
+        )
+
+    def create_task(self, name, **kwargs):
+        return Task.objects.create(
+            name=name,
+            description="Test",
+            deadline=timezone.localdate(),
+            **kwargs,
+        )
+
+    def get_task_names(self, **params):
+        response = self.client.get(reverse("task_manager:task-list"), params)
+        return [task.name for task in response.context["task_list"]]
+
+    def test_search_by_name(self):
+        self.assertEqual(
+            self.get_task_names(search="FIX"), ["Fix login", "Fix logout"]
+        )
+
+    def test_filters(self):
+        self.assertEqual(
+            self.get_task_names(status="completed"), ["Fix logout"]
+        )
+        self.assertEqual(
+            self.get_task_names(priority="urgent"), ["Add search"]
+        )
+        self.assertEqual(
+            self.get_task_names(task_type=self.feature.pk), ["Add search"]
+        )
+        self.assertEqual(
+            self.get_task_names(search="fix", status="active"), ["Fix login"]
+        )
+
+    def test_search_worker_by_username(self):
+        get_user_model().objects.create_user(username="ann")
+        response = self.client.get(
+            reverse("task_manager:worker-list"), {"search": "an"}
+        )
+        names = [worker.username for worker in response.context["worker_list"]]
+        self.assertEqual(names, ["ann"])
+
+    def test_pagination_keeps_search(self):
+        for number in range(5):
+            self.create_task(f"Fix {number}", task_type=self.bug)
+        response = self.client.get(
+            reverse("task_manager:task-list"), {"search": "fix"}
+        )
+        self.assertEqual(len(response.context["task_list"]), 5)
+        self.assertContains(response, "?search=fix&amp;page=2")

@@ -12,6 +12,8 @@ from task_manager.forms import (
     TaskForm,
     WorkerCreationForm,
     WorkerUpdateForm,
+    SearchForm,
+    TaskFilterForm,
 )
 from task_manager.models import Position, Task, TaskType, Worker
 
@@ -30,9 +32,48 @@ def index(request):
     return render(request, "task_manager/index.html", context=context)
 
 
-class TaskListView(LoginRequiredMixin, generic.ListView):
+class SearchMixin:
+    paginate_by = 5
+    search_form_class = SearchForm
+    search_field = "name"
+
+    def get_queryset(self):
+        self.search_form = self.search_form_class(self.request.GET)
+        queryset = super().get_queryset()
+        if self.search_form.is_valid():
+            return self.filter_queryset(
+                queryset, self.search_form.cleaned_data
+            )
+        return queryset
+
+    def filter_queryset(self, queryset, data):
+        lookup = f"{self.search_field}__icontains"
+        return queryset.filter(**{lookup: data["search"]})
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["search_form"] = self.search_form
+        return context
+
+
+class TaskListView(LoginRequiredMixin, SearchMixin, generic.ListView):
     model = Task
-    queryset = Task.objects.select_related("task_type")
+    queryset = Task.objects.select_related("task_type").order_by(
+        "deadline", "pk"
+    )
+    search_form_class = TaskFilterForm
+
+    def filter_queryset(self, queryset, data):
+        queryset = super().filter_queryset(queryset, data)
+        if data["status"]:
+            queryset = queryset.filter(
+                is_completed=data["status"] == "completed"
+            )
+        if data["priority"]:
+            queryset = queryset.filter(priority=data["priority"])
+        if data["task_type"]:
+            queryset = queryset.filter(task_type=data["task_type"])
+        return queryset
 
 
 class TaskDetailView(LoginRequiredMixin, generic.DetailView):
@@ -81,7 +122,7 @@ def toggle_task_assign(request, pk):
     return redirect("task_manager:task-detail", pk=pk)
 
 
-class PositionListView(LoginRequiredMixin, generic.ListView):
+class PositionListView(LoginRequiredMixin, SearchMixin, generic.ListView):
     model = Position
 
 
@@ -107,7 +148,7 @@ class PositionDeleteView(LoginRequiredMixin, generic.DeleteView):
     success_url = reverse_lazy("task_manager:position-list")
 
 
-class TaskTypeListView(LoginRequiredMixin, generic.ListView):
+class TaskTypeListView(LoginRequiredMixin, SearchMixin, generic.ListView):
     model = TaskType
 
 
@@ -147,9 +188,10 @@ class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
         return self.request.user.is_staff
 
 
-class WorkerListView(LoginRequiredMixin, generic.ListView):
+class WorkerListView(LoginRequiredMixin, SearchMixin, generic.ListView):
     model = Worker
     queryset = Worker.objects.select_related("position")
+    search_field = "username"
 
 
 class WorkerDetailView(LoginRequiredMixin, generic.DetailView):
