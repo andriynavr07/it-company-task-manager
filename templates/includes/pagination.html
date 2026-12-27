@@ -1,5 +1,5 @@
 {% if is_paginated %}
-  <ul class="pagination">
+  <ul class="pagination mt-3">
     {% if page_obj.has_previous %}
       <li class="page-item">
         <a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
