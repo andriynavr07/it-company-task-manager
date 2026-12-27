@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block header %}
+  <h1 class="text-center">Your team's deadlines<br>in one place</h1>
+{% endblock %}
+
+{% block content %}
+  <div class="panel mx-auto" style="max-width: 400px">
+    <h2>Login</h2>
+    <form class="form-fields" method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-primary w-100">Login</button>
+    </form>
+  </div>
+{% endblock %}

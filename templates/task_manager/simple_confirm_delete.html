@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block header %}
+  <h1>Delete "{{ object }}"?</h1>
+{% endblock %}
+
+{% block content %}
+  <div class="panel panel-narrow">
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger">Yes, delete</button>
+    <a class="btn btn-secondary" href="{{ view.success_url }}">Cancel</a>
+  </form>
+  </div>
+{% endblock %}

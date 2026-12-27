@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}{{ worker.username }}{% endblock %}
+
+{% block header %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <h1>{{ worker.username }}</h1>
+    <div>
+      {% if user.is_staff or user == worker %}
+        <a class="btn btn-outline-light" href="{% url 'task_manager:worker-update' worker.pk %}">Update</a>
+      {% endif %}
+      {% if user.is_staff and user != worker %}
+        <a class="btn btn-danger" href="{% url 'task_manager:worker-delete' worker.pk %}">Delete</a>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block content %}
+  <div class="panel mb-3">
+    <p class="mb-1">Full name: {{ worker.get_full_name }}</p>
+    <p class="mb-1">Email: {{ worker.email }}</p>
+    <p class="mb-0">Position: {{ worker.position|default:"no position" }}</p>
+  </div>
+
+  <h2 class="mt-4">Active tasks</h2>
+  {% include "includes/task_cards.html" with tasks=active_tasks empty_text="No active tasks." %}
+
+  <h2 class="mt-4">Completed tasks</h2>
+  {% include "includes/task_cards.html" with tasks=completed_tasks empty_text="No completed tasks." %}
+{% endblock %}

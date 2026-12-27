@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
 
 
 class Position(models.Model):
@@ -71,3 +72,10 @@ class Task(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_overdue(self):
+        return not self.is_completed and self.deadline < timezone.localdate()
+
+    def can_be_changed_by(self, user):
+        return user.is_staff or self.assignees.filter(pk=user.pk).exists()

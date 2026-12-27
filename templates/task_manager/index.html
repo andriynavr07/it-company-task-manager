@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block header %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1>Hi, {{ user.first_name|default:user.username }}!</h1>
+      <p class="mb-0 mt-2">
+        Active: {{ num_active }}, overdue: {{ num_overdue }}, completed: {{ num_completed }}, workers: {{ num_workers }}
+      </p>
+    </div>
+    <a class="btn btn-accent" href="{% url 'task_manager:task-create' %}">Create task</a>
+  </div>
+
+  <h2>Team deadlines for two weeks</h2>
+  <div class="strip" tabindex="0">
+    {% if overdue_tasks %}
+      <section class="day">
+        <header>Late <strong>{{ num_overdue }}</strong></header>
+        {% for task in overdue_tasks %}
+          <a class="priority-{{ task.priority }}" href="{% url 'task_manager:task-detail' task.pk %}">{{ task.name }}</a>
+        {% endfor %}
+      </section>
+    {% endif %}
+    {% for day in days %}
+      <section class="day {% if forloop.first %}day-today{% endif %}">
+        <header>
+          {% if forloop.first %}Today{% else %}{{ day.date|date:"D" }}{% endif %}
+          <strong>{{ day.date|date:"j" }}</strong>
+        </header>
+        {% for task in day.tasks %}
+          <a class="priority-{{ task.priority }}" href="{% url 'task_manager:task-detail' task.pk %}">{{ task.name }}</a>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </div>
+{% endblock %}
+
+{% block content %}
+  <h2>My tasks</h2>
+  {% include "includes/task_cards.html" with tasks=my_tasks empty_text="You have no active tasks." %}
+{% endblock %}
