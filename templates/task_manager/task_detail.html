@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.name }}{% endblock %}
+
+{% block content %}
+  <h1>{{ task.name }}</h1>
+  <p>{{ task.description|linebreaksbr }}</p>
+  <ul>
+    <li>Type: {{ task.task_type }}</li>
+    <li>Priority: {{ task.get_priority_display }}</li>
+    <li>Deadline: {{ task.deadline }}</li>
+    <li>Status: {{ task.is_completed|yesno:"Completed,Active" }}</li>
+  </ul>
+
+  <h2>Assignees</h2>
+  <ul>
+    {% for worker in task.assignees.all %}
+      <li>{{ worker.username }} ({{ worker.position|default:"no position" }})</li>
+    {% empty %}
+      <li>Nobody is assigned.</li>
+    {% endfor %}
+  </ul>
+
+  <form class="d-inline" method="post" action="{% url 'task_manager:task-toggle-status' task.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-success">{{ task.is_completed|yesno:"Reopen,Mark as completed" }}</button>
+  </form>
+
+  <form class="d-inline" method="post" action="{% url 'task_manager:task-toggle-assign' task.pk %}">
+    {% csrf_token %}
+    <button class="btn btn-outline-primary">
+      {% if user in task.assignees.all %}Remove me{% else %}Assign me{% endif %}
+    </button>
+  </form>
+
+  <a class="btn btn-secondary" href="{% url 'task_manager:task-update' task.pk %}">Update</a>
+  <a class="btn btn-danger" href="{% url 'task_manager:task-delete' task.pk %}">Delete</a>
+{% endblock %}

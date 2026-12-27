@@ -1,0 +1,36 @@
+from django import forms
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+from task_manager.models import Task
+
+
+class TaskForm(forms.ModelForm):
+    assignees = forms.ModelMultipleChoiceField(
+        queryset=get_user_model().objects.all(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple
+    )
+
+    class Meta:
+        model = Task
+        fields = (
+            "name",
+            "description",
+            "deadline",
+            "priority",
+            "task_type",
+            "assignees",
+        )
+        widgets = {
+            "deadline": forms.DateInput(
+                format="%Y-%m-%d", attrs={"type": "date"}
+            ),
+        }
+
+    def clean_deadline(self):
+        deadline = self.cleaned_data["deadline"]
+        if "deadline" in self.changed_data and deadline < timezone.localdate():
+            raise ValidationError("Deadline cannot be in the past")
+        return deadline
