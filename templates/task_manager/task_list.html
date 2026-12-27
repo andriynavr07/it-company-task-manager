@@ -6,6 +6,8 @@
   <h1>Tasks</h1>
   <a class="btn btn-primary mb-3" href="{% url 'task_manager:task-create' %}">Create task</a>
 
+  {% include "includes/search_form.html" %}
+
   {% if task_list %}
     <table class="table">
       <tr>
@@ -28,4 +30,6 @@
   {% else %}
     <p>There are no tasks yet.</p>
   {% endif %}
+
+  {% include "includes/pagination.html" %}
 {% endblock %}

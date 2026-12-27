@@ -6,6 +6,8 @@
   <h1>Task types</h1>
   <a class="btn btn-primary mb-3" href="{% url 'task_manager:task-type-create' %}">Create task type</a>
 
+  {% include "includes/search_form.html" %}
+
   <ul>
     {% for task_type in tasktype_list %}
       <li>
@@ -17,4 +19,6 @@
       <li>There are no task types yet.</li>
     {% endfor %}
   </ul>
+
+  {% include "includes/pagination.html" %}
 {% endblock %}

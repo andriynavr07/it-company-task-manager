@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.contrib.auth.forms import UserCreationForm
 
-from task_manager.models import Task, Worker
+from task_manager.models import Task, TaskType, Worker
 
 
 class TaskForm(forms.ModelForm):
@@ -52,3 +52,27 @@ class WorkerUpdateForm(forms.ModelForm):
     class Meta:
         model = Worker
         fields = ("first_name", "last_name", "email", "position")
+
+
+class SearchForm(forms.Form):
+    search = forms.CharField(required=False)
+
+
+class TaskFilterForm(SearchForm):
+    status = forms.ChoiceField(
+        required=False,
+        choices=(
+            ("", "All"),
+            ("active", "Active"),
+            ("completed", "Completed"),
+        ),
+    )
+    priority = forms.ChoiceField(
+        required=False,
+        choices=[("", "All"), *Task.Priority.choices],
+    )
+    task_type = forms.ModelChoiceField(
+        required=False,
+        queryset=TaskType.objects.all(),
+        empty_label="All",
+    )
