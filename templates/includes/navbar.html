@@ -2,6 +2,7 @@
   <div class="container">
     <a class="navbar-brand" href="{% url 'task_manager:index' %}">Task Manager</a>
     {% if user.is_authenticated %}
+    <a class="text-white me-auto" href="{% url 'task_manager:task-list' %}">Tasks</a>
       <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
         <span class="text-white me-2">{{ user.username }}</span>
