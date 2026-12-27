@@ -69,7 +69,48 @@ class TaskTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("deadline", form.errors)
 
+    def test_assignee_can_update_task(self):
+        self.task.assignees.add(self.user)
+        self.client.post(
+            reverse("task_manager:task-update", args=[self.task.pk]),
+            self.get_form_data(timezone.localdate()),
+        )
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.name, "New task")
+
+    def test_deadline_rule_when_editing(self):
+        today = timezone.localdate()
+        self.task.deadline = today - timedelta(days=2)
+        self.task.save()
+        for days, is_valid in ((2, True), (1, False), (0, True)):
+            form = TaskForm(
+                data=self.get_form_data(today - timedelta(days=days)),
+                instance=self.task,
+            )
+            self.assertEqual(form.is_valid(), is_valid)
+
+    def test_other_user_cannot_change_task(self):
+        for name in ("task-update", "task-delete", "task-toggle-status"):
+            response = self.client.post(
+                reverse(f"task_manager:{name}", args=[self.task.pk]),
+                self.get_form_data(timezone.localdate()),
+            )
+            self.assertEqual(response.status_code, 403)
+        self.task.refresh_from_db()
+        self.assertEqual(self.task.name, "Fix login")
+        self.assertFalse(self.task.is_completed)
+
+    def test_only_staff_can_delete_task(self):
+        url = reverse("task_manager:task-delete", args=[self.task.pk])
+        self.task.assignees.add(self.user)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.user.is_staff = True
+        self.user.save()
+        self.client.post(url)
+        self.assertFalse(Task.objects.exists())
+
     def test_toggle_status(self):
+        self.task.assignees.add(self.user)
         url = reverse("task_manager:task-toggle-status", args=[self.task.pk])
         self.client.post(url)
         self.task.refresh_from_db()
@@ -85,7 +126,9 @@ class TaskTests(TestCase):
 
 class PositionAndTaskTypeTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user(username="test")
+        self.user = get_user_model().objects.create_user(
+            username="test", is_staff=True
+        )
         self.client.force_login(self.user)
         self.task_type = TaskType.objects.create(name="Bug")
 
@@ -120,6 +163,23 @@ class PositionAndTaskTypeTests(TestCase):
         )
         self.assertTrue(TaskType.objects.exists())
         self.assertContains(response, "used by tasks")
+
+    def test_regular_worker_cannot_manage(self):
+        worker = get_user_model().objects.create_user(username="regular")
+        self.client.force_login(worker)
+        position = Position.objects.create(name="Developer")
+        for name, pk in (
+            ("position", position.pk),
+            ("task-type", self.task_type.pk),
+        ):
+            urls = [
+                reverse(f"task_manager:{name}-create"),
+                reverse(f"task_manager:{name}-update", args=[pk]),
+                reverse(f"task_manager:{name}-delete", args=[pk]),
+            ]
+            for url in urls:
+                response = self.client.post(url, {"name": "New"})
+                self.assertEqual(response.status_code, 403)
 
 
 class WorkerTests(TestCase):

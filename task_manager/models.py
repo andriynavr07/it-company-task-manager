@@ -76,3 +76,6 @@ class Task(models.Model):
     @property
     def is_overdue(self):
         return not self.is_completed and self.deadline < timezone.localdate()
+
+    def can_be_changed_by(self, user):
+        return user.is_staff or self.assignees.filter(pk=user.pk).exists()

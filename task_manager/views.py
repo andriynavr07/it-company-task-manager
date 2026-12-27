@@ -1,21 +1,22 @@
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
+from django.db.models import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import generic
 from django.views.decorators.http import require_POST
-from django.contrib import messages
-from django.db.models import ProtectedError
 
 from task_manager.forms import (
+    SearchForm,
+    TaskFilterForm,
     TaskForm,
     WorkerCreationForm,
     WorkerUpdateForm,
-    SearchForm,
-    TaskFilterForm,
 )
 from task_manager.models import Position, Task, TaskType, Worker
 
@@ -46,6 +47,11 @@ def index(request):
         .prefetch_related("assignees"),
     }
     return render(request, "task_manager/index.html", context=context)
+
+
+class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_staff
 
 
 class SearchMixin:
@@ -100,6 +106,13 @@ class TaskDetailView(LoginRequiredMixin, generic.DetailView):
         "assignees__position"
     )
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["can_change"] = self.object.can_be_changed_by(
+            self.request.user
+        )
+        return context
+
 
 class TaskCreateView(LoginRequiredMixin, generic.CreateView):
     model = Task
@@ -107,15 +120,20 @@ class TaskCreateView(LoginRequiredMixin, generic.CreateView):
     success_url = reverse_lazy("task_manager:task-list")
 
 
-class TaskUpdateView(LoginRequiredMixin, generic.UpdateView):
+class TaskUpdateView(
+    LoginRequiredMixin, UserPassesTestMixin, generic.UpdateView
+):
     model = Task
     form_class = TaskForm
+
+    def test_func(self):
+        return self.get_object().can_be_changed_by(self.request.user)
 
     def get_success_url(self):
         return reverse("task_manager:task-detail", args=[self.object.pk])
 
 
-class TaskDeleteView(LoginRequiredMixin, generic.DeleteView):
+class TaskDeleteView(StaffRequiredMixin, generic.DeleteView):
     model = Task
     success_url = reverse_lazy("task_manager:task-list")
 
@@ -124,6 +142,8 @@ class TaskDeleteView(LoginRequiredMixin, generic.DeleteView):
 @require_POST
 def toggle_task_status(request, pk):
     task = get_object_or_404(Task, pk=pk)
+    if not task.can_be_changed_by(request.user):
+        raise PermissionDenied
     task.is_completed = not task.is_completed
     task.save()
     return redirect("task_manager:task-detail", pk=pk)
@@ -144,7 +164,7 @@ class PositionListView(LoginRequiredMixin, SearchMixin, generic.ListView):
     model = Position
 
 
-class PositionCreateView(LoginRequiredMixin, generic.CreateView):
+class PositionCreateView(StaffRequiredMixin, generic.CreateView):
     model = Position
     fields = ("name",)
     template_name = "task_manager/simple_form.html"
@@ -152,7 +172,7 @@ class PositionCreateView(LoginRequiredMixin, generic.CreateView):
     success_url = reverse_lazy("task_manager:position-list")
 
 
-class PositionUpdateView(LoginRequiredMixin, generic.UpdateView):
+class PositionUpdateView(StaffRequiredMixin, generic.UpdateView):
     model = Position
     fields = ("name",)
     template_name = "task_manager/simple_form.html"
@@ -160,7 +180,7 @@ class PositionUpdateView(LoginRequiredMixin, generic.UpdateView):
     success_url = reverse_lazy("task_manager:position-list")
 
 
-class PositionDeleteView(LoginRequiredMixin, generic.DeleteView):
+class PositionDeleteView(StaffRequiredMixin, generic.DeleteView):
     model = Position
     template_name = "task_manager/simple_confirm_delete.html"
     success_url = reverse_lazy("task_manager:position-list")
@@ -170,7 +190,7 @@ class TaskTypeListView(LoginRequiredMixin, SearchMixin, generic.ListView):
     model = TaskType
 
 
-class TaskTypeCreateView(LoginRequiredMixin, generic.CreateView):
+class TaskTypeCreateView(StaffRequiredMixin, generic.CreateView):
     model = TaskType
     fields = ("name",)
     template_name = "task_manager/simple_form.html"
@@ -178,7 +198,7 @@ class TaskTypeCreateView(LoginRequiredMixin, generic.CreateView):
     success_url = reverse_lazy("task_manager:task-type-list")
 
 
-class TaskTypeUpdateView(LoginRequiredMixin, generic.UpdateView):
+class TaskTypeUpdateView(StaffRequiredMixin, generic.UpdateView):
     model = TaskType
     fields = ("name",)
     template_name = "task_manager/simple_form.html"
@@ -186,7 +206,7 @@ class TaskTypeUpdateView(LoginRequiredMixin, generic.UpdateView):
     success_url = reverse_lazy("task_manager:task-type-list")
 
 
-class TaskTypeDeleteView(LoginRequiredMixin, generic.DeleteView):
+class TaskTypeDeleteView(StaffRequiredMixin, generic.DeleteView):
     model = TaskType
     template_name = "task_manager/simple_confirm_delete.html"
     success_url = reverse_lazy("task_manager:task-type-list")
@@ -199,11 +219,6 @@ class TaskTypeDeleteView(LoginRequiredMixin, generic.DeleteView):
                 self.request, "This type is used by tasks and can't be deleted"
             )
             return redirect(self.success_url)
-
-
-class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
-    def test_func(self):
-        return self.request.user.is_staff
 
 
 class WorkerListView(LoginRequiredMixin, SearchMixin, generic.ListView):

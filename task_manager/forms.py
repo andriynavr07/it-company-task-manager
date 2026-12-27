@@ -1,15 +1,14 @@
 from django import forms
-from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from django.contrib.auth.forms import UserCreationForm
 
 from task_manager.models import Task, TaskType, Worker
 
 
 class TaskForm(forms.ModelForm):
     assignees = forms.ModelMultipleChoiceField(
-        queryset=get_user_model().objects.all(),
+        queryset=Worker.objects.all(),
         required=False,
         widget=forms.CheckboxSelectMultiple
     )
