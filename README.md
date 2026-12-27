@@ -3,6 +3,17 @@
 Task manager for IT teams built with Django: create tasks, assign teammates,
 track deadlines and priorities.
 
+## Live demo
+
+https://it-company-task-manager-n8ku.onrender.com/
+
+Test user:
+
+- login: `user`
+- password: `user12345`
+
+The first visit can take about a minute, because the free server sleeps when nobody uses it.
+
 ## Features
 
 - Dashboard with team deadlines for two weeks, overdue tasks and your own tasks
@@ -18,7 +29,7 @@ track deadlines and priorities.
 
 - Python 3.12
 - Django 6.1
-- SQLite
+- PostgreSQL on Render, SQLite for local development
 - Bootstrap 5 and custom CSS
 
 ## Installation
@@ -87,3 +98,4 @@ python -m flake8
 
 ### Tasks
 ![Tasks](docs/screenshots/tasks.png)
+
