@@ -252,3 +252,38 @@ class SearchTests(TestCase):
         )
         self.assertEqual(len(response.context["task_list"]), 5)
         self.assertContains(response, "?search=fix&amp;page=2")
+
+
+class DashboardTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="test")
+        self.client.force_login(self.user)
+        self.today = timezone.localdate()
+        self.task_type = TaskType.objects.create(name="Bug")
+
+    def create_task(self, days, is_completed=False):
+        return Task.objects.create(
+            name="Test task",
+            description="Test",
+            deadline=self.today + timedelta(days=days),
+            is_completed=is_completed,
+            task_type=self.task_type,
+        )
+
+    def test_is_overdue(self):
+        self.assertTrue(self.create_task(days=-1).is_overdue)
+        self.assertFalse(self.create_task(days=0).is_overdue)
+        self.assertFalse(
+            self.create_task(days=-1, is_completed=True).is_overdue
+        )
+
+    def test_tasks_are_grouped_by_deadline(self):
+        late = self.create_task(days=-1)
+        soon = self.create_task(days=2)
+        self.create_task(days=14)
+        response = self.client.get(INDEX_URL)
+        days = response.context["days"]
+        self.assertEqual(len(days), 14)
+        self.assertEqual(days[2]["tasks"], [soon])
+        self.assertEqual(sum(len(day["tasks"]) for day in days), 1)
+        self.assertEqual(list(response.context["overdue_tasks"]), [late])

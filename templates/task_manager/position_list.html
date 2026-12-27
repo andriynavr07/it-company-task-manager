@@ -2,23 +2,33 @@
 
 {% block title %}Positions{% endblock %}
 
-{% block content %}
-  <h1>Positions</h1>
-  <a class="btn btn-primary mb-3" href="{% url 'task_manager:position-create' %}">Create position</a>
+{% block header %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <h1>Positions</h1>
+    <a class="btn btn-accent" href="{% url 'task_manager:position-create' %}">Create position</a>
+  </div>
+{% endblock %}
 
+{% block content %}
   {% include "includes/search_form.html" %}
 
-  <ul>
-    {% for position in position_list %}
-      <li>
-        {{ position.name }}
-        <a href="{% url 'task_manager:position-update' position.pk %}">Update</a>
-        <a href="{% url 'task_manager:position-delete' position.pk %}">Delete</a>
-      </li>
-    {% empty %}
-      <li>There are no positions yet.</li>
-    {% endfor %}
-  </ul>
+  <div class="panel">
+    <table class="table align-middle">
+      {% for position in position_list %}
+        <tr>
+          <td>{{ position.name }}</td>
+          <td class="text-end">
+            <a class="me-3" href="{% url 'task_manager:position-update' position.pk %}">Update</a>
+            <a href="{% url 'task_manager:position-delete' position.pk %}">Delete</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td>{% if search_form.has_changed %}Nothing found.{% else %}There are no positions yet.{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </div>
 
   {% include "includes/pagination.html" %}
 {% endblock %}

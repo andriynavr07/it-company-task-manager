@@ -1,16 +1,15 @@
-<nav class="navbar navbar-dark bg-dark">
-  <div class="container">
-    <a class="navbar-brand" href="{% url 'task_manager:index' %}">Task Manager</a>
+<nav class="topbar">
+  <div class="container d-flex flex-wrap align-items-center gap-2">
+    <a class="brand" href="{% url 'task_manager:index' %}">Task Manager</a>
     {% if user.is_authenticated %}
-    <div class="me-auto">
-      <a class="text-white me-3" href="{% url 'task_manager:task-list' %}">Tasks</a>
-      <a class="text-white me-3" href="{% url 'task_manager:worker-list' %}">Workers</a>
-      <a class="text-white me-3" href="{% url 'task_manager:position-list' %}">Positions</a>
-      <a class="text-white me-3" href="{% url 'task_manager:task-type-list' %}">Task types</a>
-    </div>
-      <form method="post" action="{% url 'logout' %}">
+      <a class="{% if request.path == '/' %}active{% endif %}" href="{% url 'task_manager:index' %}">Dashboard</a>
+      <a class="{% if '/tasks/' in request.path %}active{% endif %}" href="{% url 'task_manager:task-list' %}">Tasks</a>
+      <a class="{% if '/workers/' in request.path %}active{% endif %}" href="{% url 'task_manager:worker-list' %}">Workers</a>
+      <a class="{% if '/positions/' in request.path %}active{% endif %}" href="{% url 'task_manager:position-list' %}">Positions</a>
+      <a class="{% if '/task-types/' in request.path %}active{% endif %}" href="{% url 'task_manager:task-type-list' %}">Task types</a>
+      <form class="ms-md-auto d-flex align-items-center gap-3" method="post" action="{% url 'logout' %}">
         {% csrf_token %}
-        <span class="text-white me-2">{{ user.username }}</span>
+        <a href="{% url 'task_manager:worker-detail' user.pk %}">{{ user.username }}</a>
         <button class="btn btn-outline-light btn-sm">Logout</button>
       </form>
     {% endif %}

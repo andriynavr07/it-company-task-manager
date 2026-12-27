@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.shortcuts import get_object_or_404, redirect, render
@@ -20,14 +22,28 @@ from task_manager.models import Position, Task, TaskType, Worker
 
 @login_required
 def index(request):
+    today = timezone.localdate()
+    last_day = today + timedelta(days=13)
     active_tasks = Task.objects.filter(is_completed=False)
+    upcoming_tasks = active_tasks.filter(deadline__range=(today, last_day))
+    days = [
+        {
+            "date": day,
+            "tasks": [task for task in upcoming_tasks if task.deadline == day],
+        }
+        for day in (today + timedelta(days=number) for number in range(14))
+    ]
+    overdue_tasks = active_tasks.filter(deadline__lt=today)
     context = {
         "num_workers": Worker.objects.count(),
         "num_active": active_tasks.count(),
         "num_completed": Task.objects.filter(is_completed=True).count(),
-        "num_overdue": active_tasks.filter(
-            deadline__lt=timezone.localdate()).count(),
-        "my_tasks": request.user.tasks.filter(is_completed=False),
+        "num_overdue": overdue_tasks.count(),
+        "overdue_tasks": overdue_tasks,
+        "days": days,
+        "my_tasks": request.user.tasks.filter(is_completed=False)
+        .select_related("task_type")
+        .prefetch_related("assignees"),
     }
     return render(request, "task_manager/index.html", context=context)
 
@@ -58,8 +74,10 @@ class SearchMixin:
 
 class TaskListView(LoginRequiredMixin, SearchMixin, generic.ListView):
     model = Task
-    queryset = Task.objects.select_related("task_type").order_by(
-        "deadline", "pk"
+    queryset = (
+        Task.objects.select_related("task_type")
+        .prefetch_related("assignees")
+        .order_by("deadline", "pk")
     )
     search_form_class = TaskFilterForm
 
@@ -200,7 +218,9 @@ class WorkerDetailView(LoginRequiredMixin, generic.DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        tasks = self.object.tasks.all()
+        tasks = self.object.tasks.select_related(
+            "task_type"
+        ).prefetch_related("assignees")
         context["active_tasks"] = tasks.filter(is_completed=False)
         context["completed_tasks"] = tasks.filter(is_completed=True)
         return context
